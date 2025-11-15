@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Leis de Maxwell — Simulações Interativas</title>
+
+<style>
+  :root{
+    --bg-1: #0f172a;
+    --primary: #1e40af;
+    --accent: #ff7043;
+    --card: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.08);
+    --panel-bg: rgba(255,255,255,0.95);
+    --muted: #9e9e9e;
+    --success: #4caf50;
+    --danger: #f44336;
+    --info: #0288d1;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(135deg,#071230 0%, #06343b 100%);
+    color: #fff;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+  }
+
+  .app {
+    width:100%;
+    max-width:1200px;
+  }
+
+  .header{
+    text-align:center;
+    margin-bottom:6px;
+  }
+  h1{font-size:1.9rem; letter-spacing:0.2px}
+  .subtitle{color:rgba(255,255,255,0.85);margin-top:6px;font-size:0.95rem}
+
+  /* Tabs */
+  .tabs{
+    display:flex;
+    gap:10px;
+    background:var(--glass);
+    border-radius:12px;
+    padding:6px;
+    box-shadow: 0 8px 30px rgba(2,6,23,0.45);
+    overflow:hidden;
+  }
+  .tab{
+    padding:10px 16px;
+    cursor:pointer;
+    border-radius:10px;
+    font-weight:700;
+    color:rgba(255,255,255,0.85);
+    user-select:none;
+    transition:all .18s ease;
+  }
+  .tab:hover{transform:translateY(-3px)}
+  .tab.active{
+    background:#fff;
+    color:var(--bg-1);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+  }
+
+  /* Container */
+  .container {
+    margin-top:8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border-radius:14px;
+    padding:18px;
+    box-shadow: 0 16px 40px rgba(3,7,18,0.6);
+    backdrop-filter: blur(6px);
+  }
+
+  .tab-content{ display:none; gap:18px; padding:6px; }
+  .tab-content.active{ display:block; }
+
+  .layout {
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+
+  .simulation-panel{
+    flex:1 1 640px;
+    min-width:320px;
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  canvas{
+    width:100%;
+    max-width:700px;
+    background: rgba(0,0,0,0.28);
+    border-radius:10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+  }
+
+  .controls {
+    width:100%;
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .control {
+    background: rgba(255,255,255,0.03);
+    padding:10px;
+    border-radius:10px;
+    min-width:200px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-direction:column;
+    border:1px solid rgba(255,255,255,0.04);
+  }
+
+  .control label{ font-size:0.9rem; color:rgba(255,255,255,0.9); width:100%; display:flex; justify-content:space-between; gap:6px}
+  input[type="range"]{ width:100% }
+
+  .buttons{ display:flex; gap:10px; width:100% }
+  button{
+    border:0;padding:10px 14px;border-radius:10px;background:var(--primary);color:white;font-weight:700;cursor:pointer;
+    box-shadow: 0 6px 14px rgba(2,6,23,0.5);
+  }
+  button.ghost{ background:transparent;border:1px solid rgba(255,255,255,0.08) }
+
+  .explanation-panel{
+    flex:0 1 360px;
+    min-width:260px;
+    background:var(--panel-bg);
+    color: #111827;
+    border-radius:12px;
+    padding:14px;
+    box-shadow: 0 10px 26px rgba(2,6,23,0.45);
+  }
+
+  .avatar-row{ display:flex; gap:10px; align-items:flex-start; margin-bottom:10px }
+  .avatar{ width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:4px solid rgba(0,0,0,0.12); background:linear-gradient(135deg,var(--primary),#00695c); color:white; }
+  .speech-bubble{
+    background:#fff;padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.12); color: #0b1220;
+    max-height:120px; overflow:auto; transition:all .24s ease; opacity:0; transform:translateY(8px);
+  }
+  .speech-bubble.show{ opacity:1; transform:translateY(0) }
+
+  .explanation-card{
+    background:white;border-radius:8px;padding:10px;color:#0b1220; font-size:0.93rem;
+    max-height:360px; overflow:auto; box-shadow:0 6px 18px rgba(2,6,23,0.08);
+  }
+
+  .explanation-card h3{ color:var(--bg-1); margin-bottom:6px }
+  code{ background:#eef7ff;padding:4px 8px;border-radius:6px;color:#064e92 }
+
+  .legend{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; justify-content:center }
+  .legend-item{ display:flex; gap:8px; align-items:center; padding:6px 8px; border-radius:8px; background: rgba(255,255,255,0.03) }
+  .legend-color{ width:14px;height:14px;border-radius:4px }
+
+  /* responsive */
+  @media (max-width:900px){
+    .layout{ flex-direction:column; align-items:stretch }
+    .simulation-panel, .explanation-panel{ width:100% }
+    canvas{ height:320px }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Leis de Maxwell — Simulações Interativas</h1>
+      <p class="subtitle">Explore as quatro equações fundamentais do eletromagnetismo com gráficos interativos e narração acessível.</p>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Leis de Maxwell">
+      <div class="tab active" role="tab" data-tab="gauss-electric">Gauss (Elétrica)</div>
+      <div class="tab" role="tab" data-tab="gauss-magnetic">Gauss (Magnética)</div>
+      <div class="tab" role="tab" data-tab="faraday">Faraday</div>
+      <div class="tab" role="tab" data-tab="ampere-maxwell">Ampère–Maxwell</div>
+    </nav>
+
+    <main class="container">
+      <!-- GAUSS ELÉTRICA -->
+      <section id="gauss-electric" class="tab-content active" role="tabpanel">
+        <div class="layout">
+          <div class="simulation-panel" aria-label="Simulação Gauss Elétrica">
+            <canvas id="canvasGaussE" width="640" height="420"></canvas>
+
+            <div class="controls" role="group" aria-label="Controles Gauss Elétrica">
+              <div class="control">
+                <label for="gaussE_q">Carga (μC) <span id="gaussE_q_val">+50 μC</span></label>
+                <input id="gaussE_q" type="range" min="-100" max="100" value="50">
+              </div>
+              <div class="control">
+                <label for="gaussE_r">Raio da superfície (px) <span id="gaussE_r_val">120 px</span></label>
+                <input id="gaussE_r" type="range" min="60" max="260" value="120">
+              </div>
+              <div class="buttons" style="width:100%">
+                <button id="gaussE_reset">↺ Resetar</button>
+                <button id="gaussE_info" class="ghost">ℹ️ Explicar</button>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legend-item"><div class="legend-color" style="background:#f44336"></div> Carga</div>
+              <div class="legend-item"><div class="legend-color" style="background:#4caf50"></div> Superfície Gaussiana</div>
+              <div class="legend-item"><div class="legend-color" style="background:#ffc107"></div> Linhas de campo</div>
+            </div>
+          </div>
+
+          <aside class="explanation-panel" aria-labelledby="gauss-e-title">
+            <div class="avatar-row">
+              <div class="avatar">🧪</div>
+              <div class="speech-bubble show" id="bubbleGaussE">Lei de Gauss (Elétrica): o fluxo elétrico através de uma superfície fechada é proporcional à carga contida nela. ∮<sub>S</sub>E·dA = Q<sub>enc</sub>/ε₀.</div>
+            </div>
+
+            <div class="explanation-card">
+              <h3 id="gauss-e-title">Lei de Gauss (Elétrica)</h3>
+              <p><strong>Enunciado:</strong> <em>∮<sub>S</sub> E · dA = Q<sub>enc</sub> / ε₀</em></p>
+              <p>A simulação apresenta uma carga pontual no centro. Modifique <code>q</code> e o raio da superfície para ver que o fluxo total permanece proporcional à carga, independentemente do raio.</p>
+              <p><strong>Fórmulas úteis:</strong></p>
+              <ul>
+                <li><code>E(r) = (1/(4π ε₀))·q / r²</code></li>
+                <li><code>Φ = E·A = q/ε₀</code> (fluxo pela superfície esférica)</li>
+              </ul>
+              <p style="font-size:0.9rem;color:var(--muted)">Observação: a simulação usa unidades didáticas (1 px ≈ 1 cm) para renderização — resultados são qualitativos.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- GAUSS MAGNÉTICA -->
+      <section id="gauss-magnetic" class="tab-content" role="tabpanel">
+        <div class="layout">
+          <div class="simulation-panel" aria-label="Simulação Gauss Magnética">
+            <canvas id="canvasGaussB" width="640" height="420"></canvas>
+
+            <div class="controls" role="group" aria-label="Controles Gauss Magnética">
+              <div class="control">
+                <label for="gaussB_m">Dipolo (força) <span id="gaussB_m_val">40</span></label>
+                <input id="gaussB_m" type="range" min="0" max="100" value="40">
+              </div>
+              <div class="control">
+                <label for="gaussB_r">Posição da superfície <span id="gaussB_r_val">140 px</span></label>
+                <input id="gaussB_r" type="range" min="80" max="280" value="140">
+              </div>
+              <div class="buttons" style="width:100%">
+                <button id="gaussB_reset">↺ Resetar</button>
+                <button id="gaussB_info" class="ghost">ℹ️ Explicar</button>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legend-item"><div class="legend-color" style="background:#00bcd4"></div> Linhas B (fechadas)</div>
+              <div class="legend-item"><div class="legend-color" style="background:#ff9800"></div> Superfície fechada</div>
+            </div>
+          </div>
+
+          <aside class="explanation-panel" aria-labelledby="gauss-b-title">
+            <div class="avatar-row">
+              <div class="avatar">🔭</div>
+              <div class="speech-bubble" id="bubbleGaussB">Lei de Gauss para o magnetismo: ∮<sub>S</sub> B·dA = 0 — não existem monopolos magnéticos; linhas de B são fechadas.</div>
+            </div>
+
+            <div class="explanation-card">
+              <h3 id="gauss-b-title">Lei de Gauss (Magnética)</h3>
+              <p><strong>Enunciado:</strong> <em>∮<sub>S</sub> B · dA = 0</em></p>
+              <p>Mostramos um dipolo (N/S). Ao variar a superfície, o fluxo líquido é (numericamente) próximo de zero: o número de linhas que entram e saem se compensa.</p>
+              <p><strong>Dica:</strong> experimente deslocar o dipolo e observar o fluxo aproximado — discretização gera pequenos erros numéricos, mas o princípio se mantém.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- FARADAY -->
+      <section id="faraday" class="tab-content" role="tabpanel">
+        <div class="layout">
+          <div class="simulation-panel" aria-label="Simulação Faraday">
+            <canvas id="canvasFaraday" width="640" height="420"></canvas>
+
+            <div class="controls" role="group" aria-label="Controles Faraday">
+              <div class="control">
+                <label for="faraday_pos">Posição do ímã (px) <span id="faraday_pos_val">-140 px</span></label>
+                <input id="faraday_pos" type="range" min="-220" max="220" value="-140">
+              </div>
+
+              <div class="control">
+                <label for="faraday_speed">Velocidade (sim) <span id="faraday_speed_val">1</span></label>
+                <input id="faraday_speed" type="range" min="0" max="6" value="1">
+              </div>
+
+              <div class="buttons" style="width:100%">
+                <button id="faraday_toggle">▶️ Iniciar movimento</button>
+                <button id="faraday_info" class="ghost">ℹ️ Explicar</button>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legend-item"><div class="legend-color" style="background:#f44336"></div> Ímã (N)</div>
+              <div class="legend-item"><div class="legend-color" style="background:#2196f3"></div> Ímã (S)</div>
+              <div class="legend-item"><div class="legend-color" style="background:#4caf50"></div> Campo B / fluxo</div>
+            </div>
+          </div>
+
+          <aside class="explanation-panel" aria-labelledby="faraday-title">
+            <div class="avatar-row">
+              <div class="avatar">🧲</div>
+              <div class="speech-bubble" id="bubbleFaraday">Lei de Faraday: uma variação do fluxo magnético induz uma força eletromotriz (emf = -dΦ<sub>B</sub>/dt). Observe Lenz e o sinal negativo.</div>
+            </div>
+
+            <div class="explanation-card">
+              <h3 id="faraday-title">Lei de Faraday</h3>
+              <p><strong>Enunciado:</strong> <em>emf = - dΦ<sub>B</sub>/dt</em></p>
+              <p>Nesta simulação o ímã aproxima/afasta-se de uma espira. Quando o fluxo através da espira muda, surge uma corrente induzida. O sinal negativo (Lei de Lenz) indica que a corrente tende a se opor à variação do fluxo.</p>
+              <p style="font-size:0.9rem;color:var(--muted)">A modelagem é qualitativa: mostramos setas de corrente proporcionais à taxa de variação do fluxo calculada numericamente.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- AMPÈRE–MAXWELL -->
+      <section id="ampere-maxwell" class="tab-content" role="tabpanel">
+        <div class="layout">
+          <div class="simulation-panel" aria-label="Simulação Ampere Maxwell">
+            <canvas id="canvasAmpere" width="640" height="420"></canvas>
+
+            <div class="controls" role="group" aria-label="Controles Ampere-Maxwell">
+              <div class="control">
+                <label for="ampere_I">Corrente I (A) <span id="ampere_I_val">8 A</span></label>
+                <input id="ampere_I" type="range" min="0" max="20" value="8" step="0.1">
+              </div>
+
+              <div class="control">
+                <label for="ampere_freq">Variação F (Hz) <span id="ampere_freq_val">0.80 Hz</span></label>
+                <input id="ampere_freq" type="range" min="0" max="5" value="0.8" step="0.01">
+              </div>
+
+              <div class="control" style="align-items:flex-start">
+                <label style="width:100%"><input id="ampere_show_disp" type="checkbox" checked> Mostrar corrente de deslocamento</label>
+              </div>
+
+              <div class="buttons" style="width:100%">
+                <button id="ampere_info" class="ghost">ℹ️ Explicar</button>
+                <button id="ampere_reset">↺ Resetar</button>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legend-item"><div class="legend-color" style="background:#4caf50"></div> Linhas B</div>
+              <div class="legend-item"><div class="legend-color" style="background:#ff9800"></div> Fio / Corrente</div>
+              <div class="legend-item"><div class="legend-color" style="background:#e91e63"></div> Deslocamento (E variável)</div>
+            </div>
+          </div>
+
+          <aside class="explanation-panel" aria-labelledby="ampere-title">
+            <div class="avatar-row">
+              <div class="avatar">⚡</div>
+              <div class="speech-bubble" id="bubbleAmpere">Lei de Ampère–Maxwell: ∮B·dl = μ₀ I<sub>enc</sub> + μ₀ ε₀ dΦ<sub>E</sub>/dt — observe o termo de Maxwell (corrente de deslocamento).</div>
+            </div>
+
+            <div class="explanation-card">
+              <h3 id="ampere-title">Ampère–Maxwell (Forma integral)</h3>
+              <p><strong>Enunciado:</strong></p>
+              <p style="font-weight:700; font-size:1rem; color:var(--bg-1)">
+                ∮ <code>B·dl</code> = μ₀ I<sub>enc</sub> + μ₀ ε₀ dΦ<sub>E</sub>/dt
+              </p>
+
+              <p><strong>Interpretação resumida:</strong></p>
+              <ul>
+                <li>O termo μ₀ I<sub>enc</sub> é a contribuição da corrente de condução (fios, condutores).</li>
+                <li>O termo μ₀ ε₀ dΦ<sub>E</sub>/dt é a corrente de deslocamento — essencial para consistência com conservação de carga.</li>
+                <li>Na simulação, I(t) = I₀·sin(2π f t); o campo B ao redor do fio é proporcional a I + termo qualitativo gerado por dE/dt.</li>
+              </ul>
+              <p style="font-size:0.9rem;color:var(--muted)">Use os controles para variar I e f; marque/desmarque a corrente de deslocamento para ver o efeito visual.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+/* ===========================
+   Síntese de voz - controle
+   =========================== */
+const speechSupported = 'speechSynthesis' in window;
+let voicePt = null;
+function findPtVoice(){
+  if(!speechSupported) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v=>v.lang.startsWith('pt')) || voices.find(v=>v.lang.startsWith('pt-BR')) || voices[0] || null;
+}
+function initVoice(){
+  if(!speechSupported) return;
+  voicePt = findPtVoice();
+  if(!voicePt){
+    speechSynthesis.addEventListener('voiceschanged', ()=> voicePt = findPtVoice());
+  }
+}
+initVoice();
+
+let currentSpeech = null;
+function speak(text, opts={rate:0.95,pitch:1}){
+  if(!speechSupported) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'pt-BR'; u.rate = opts.rate; u.pitch = opts.pitch;
+  if(voicePt) u.voice = voicePt;
+  currentSpeech = u;
+  speechSynthesis.speak(u);
+}
+
+/* Para mostrar rapidamente a bolha sem sobreposição */
+function showBubble(bubbleId, main=true){
+  // esconder todas
+  document.querySelectorAll('.speech-bubble').forEach(b=>b.classList.remove('show'));
+  document.getElementById(bubbleId)?.classList.add('show');
+  if(main){
+    const text = document.getElementById(bubbleId).textContent;
+    speak(text);
+  }
+  // auto-hide depois de 5s
+  setTimeout(()=> document.getElementById(bubbleId)?.classList.remove('show'), 5200);
+}
+
+/* ===========================
+   Sistema de abas (evento)
+   =========================== */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(tc=>tc.classList.remove('active'));
+    tab.classList.add('active');
+    const id = tab.dataset.tab;
+    const content = document.getElementById(id);
+    if(content) content.classList.add('active');
+    // mostrar a bolha da aba
+    const bubble = content.querySelector('.speech-bubble');
+    if(bubble) showBubble(bubble.id);
+  });
+});
+
+/* ===========================
+   1) GAUSS ELÉTRICA
+   =========================== */
+(function(){
+  const canvas = document.getElementById('canvasGaussE');
+  const ctx = canvas.getContext('2d');
+  const qSlider = document.getElementById('gaussE_q');
+  const qVal = document.getElementById('gaussE_q_val');
+  const rSlider = document.getElementById('gaussE_r');
+  const rVal = document.getElementById('gaussE_r_val');
+  const resetBtn = document.getElementById('gaussE_reset');
+  const infoBtn = document.getElementById('gaussE_info');
+  const bubble = document.getElementById('bubbleGaussE');
+  let q = parseFloat(qSlider.value); // μC
+  let radius = parseFloat(rSlider.value);
+  const center = {x: canvas.width/2, y: canvas.height/2};
+  const epsilon0 = 8.854187817e-12;
+
+  function updateLabels(){
+    qVal.textContent = (q>=0?'+':'')+q.toFixed(0)+' μC';
+    qVal.className = 'charge-value '+(q>=0?'positive':'negative');
+    rVal.textContent = Math.round(radius)+' px';
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // subtle background
+    const gr = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gr.addColorStop(0,'rgba(26,35,126,0.7)'); gr.addColorStop(1,'rgba(0,105,92,0.7)');
+    ctx.fillStyle = gr; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // field lines radial
+    const N = 20;
+    ctx.lineWidth = 1.2;
+    for(let i=0;i<N;i++){
+      const ang = (i/N)*Math.PI*2;
+      const maxr = Math.min(260, Math.max(40, radius+90));
+      ctx.beginPath();
+      for(let s=8;s<=maxr;s+=6){
+        const x = center.x + s*Math.cos(ang);
+        const y = center.y + s*Math.sin(ang);
+        if(s===8) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle = (q>=0? 'rgba(255,193,7,0.85)':'rgba(33,150,243,0.85)');
+      ctx.stroke();
+      // arrow
+      const ax = center.x + maxr*Math.cos(ang), ay = center.y + maxr*Math.sin(ang);
+      ctx.beginPath(); ctx.fillStyle = (q>=0? 'rgba(255,193,7,0.95)':'rgba(33,150,243,0.95)');
+      ctx.moveTo(ax,ay);
+      ctx.lineTo(ax-6*Math.cos(ang-Math.PI/8), ay-6*Math.sin(ang-Math.PI/8));
+      ctx.lineTo(ax-6*Math.cos(ang+Math.PI/8), ay-6*Math.sin(ang+Math.PI/8));
+      ctx.closePath(); ctx.fill();
+    }
+
+    // gaussian surface
+    ctx.beginPath(); ctx.strokeStyle = '#4caf50'; ctx.lineWidth=2; ctx.setLineDash([6,6]);
+    ctx.arc(center.x, center.y, radius, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+
+    // point charge
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, 14, 0, Math.PI*2);
+    ctx.fillStyle = q>=0? '#f44336':'#2196f3'; ctx.fill();
+    ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='white'; ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(q>=0?'+':'-', center.x, center.y);
+
+    // calcs (didactic)
+    const qC = q*1e-6;
+    const r_m = radius*1e-2;
+    const k = 8.9875517923e9;
+    const E = (4*Math.PI*epsilon0===0?0: (1/(4*Math.PI*epsilon0))*Math.abs(qC)/(r_m*r_m));
+    const flux = qC/epsilon0;
+    ctx.fillStyle='white'; ctx.font='13px Arial'; ctx.textAlign='left';
+    ctx.fillText('Φ = Q_enc / ε₀', 16, 20);
+    ctx.fillText('Q_enc = '+q.toFixed(2)+' μC → '+(qC).toExponential(2)+' C', 16, 40);
+    ctx.fillText('Φ ≈ '+(flux).toExponential(3)+' Wb', 16, 60);
+    ctx.fillText('E (na superfície) ≈ '+(E).toExponential(3)+' N/C', 16, 80);
+  }
+
+  qSlider.addEventListener('input',()=>{ q = parseFloat(qSlider.value); updateLabels(); draw(); });
+  rSlider.addEventListener('input',()=>{ radius = parseFloat(rSlider.value); updateLabels(); draw(); });
+  resetBtn.addEventListener('click',()=>{ qSlider.value=50; rSlider.value=120; q=50; radius=120; updateLabels(); draw(); resetBtn.style.transform='scale(.96)'; setTimeout(()=>resetBtn.style.transform='',160); });
+  infoBtn.addEventListener('click', ()=> showBubble('bubbleGaussE'));
+
+  updateLabels(); draw();
+})();
+
+/* ===========================
+   2) GAUSS MAGNÉTICA
+   =========================== */
+(function(){
+  const canvas = document.getElementById('canvasGaussB');
+  const ctx = canvas.getContext('2d');
+  const mSlider = document.getElementById('gaussB_m');
+  const rSlider = document.getElementById('gaussB_r');
+  const mVal = document.getElementById('gaussB_m_val');
+  const rVal = document.getElementById('gaussB_r_val');
+  const infoBtn = document.getElementById('gaussB_info');
+  const resetBtn = document.getElementById('gaussB_reset');
+  const bubble = document.getElementById('bubbleGaussB');
+  let m = parseFloat(mSlider.value);
+  let radius = parseFloat(rSlider.value);
+  const center = {x: canvas.width/2, y: canvas.height/2};
+
+  function updateLabels(){ mVal.textContent = Math.round(m); rVal.textContent = Math.round(radius); }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const gr = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gr.addColorStop(0,'rgba(26,35,126,0.7)'); gr.addColorStop(1,'rgba(0,105,92,0.7)');
+    ctx.fillStyle = gr; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const dx = 36 + (m/100)*28;
+    ctx.beginPath(); ctx.fillStyle='#f44336'; ctx.ellipse(center.x-dx, center.y, 22, 32, 0, 0, 2*Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.fillStyle='#2196f3'; ctx.ellipse(center.x+dx, center.y, 22, 32, 0, 0, 2*Math.PI); ctx.fill();
+
+    ctx.strokeStyle = '#00bcd4'; ctx.lineWidth = 1.5;
+    for(let i=0;i<12;i++){
+      const radiusLine = 30 + i*12;
+      ctx.beginPath();
+      ctx.ellipse(center.x, center.y, radiusLine, radiusLine*0.6, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }
+
+    ctx.beginPath(); ctx.setLineDash([6,6]); ctx.strokeStyle='#ff9800'; ctx.lineWidth=2; ctx.arc(center.x, center.y, radius, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+
+    // numeric flux approx (qualitative)
+    const shell = radius;
+    const N = 28;
+    let flux = 0;
+    for(let ix=0; ix<N; ix++){
+      for(let iy=0; iy<N; iy++){
+        const x = center.x - shell + (2*shell)*(ix/(N-1));
+        const y = center.y - shell + (2*shell)*(iy/(N-1));
+        const dx0 = x - center.x, dy0 = y - center.y;
+        const rr = Math.sqrt(dx0*dx0 + dy0*dy0);
+        if(rr>radius) continue;
+        const theta = Math.atan2(dy0, dx0);
+        const Bz = (m/50) * (Math.cos(theta)) / Math.pow(Math.max(rr,8),3);
+        flux += Bz * ( (2*shell)/(N-1) )*( (2*shell)/(N-1) );
+      }
+    }
+
+    ctx.fillStyle='white'; ctx.font='13px Arial';
+    ctx.fillText('Fluxo líquido (aprox., unidades arbitrárias): '+flux.toFixed(3), 12, 20);
+    ctx.fillText('Lei: ∮ B·dA = 0 (linhas fechadas, sem monopolos)', 12, 40);
+  }
+
+  mSlider.addEventListener('input',()=>{ m = parseFloat(mSlider.value); updateLabels(); draw(); });
+  rSlider.addEventListener('input',()=>{ radius = parseFloat(rSlider.value); updateLabels(); draw(); });
+  infoBtn.addEventListener('click', ()=> showBubble('bubbleGaussB'));
+  resetBtn.addEventListener('click',()=>{ mSlider.value=40; rSlider.value=140; m=40; radius=140; updateLabels(); draw(); resetBtn.style.transform='scale(.96)'; setTimeout(()=>resetBtn.style.transform='',160); });
+
+  updateLabels(); draw();
+})();
+
+/* ===========================
+   3) FARADAY
+   =========================== */
+(function(){
+  const canvas = document.getElementById('canvasFaraday');
+  const ctx = canvas.getContext('2d');
+  const posSlider = document.getElementById('faraday_pos');
+  const posVal = document.getElementById('faraday_pos_val');
+  const speedSlider = document.getElementById('faraday_speed');
+  const speedVal = document.getElementById('faraday_speed_val');
+  const toggleBtn = document.getElementById('faraday_toggle');
+  const infoBtn = document.getElementById('faraday_info');
+  const bubble = document.getElementById('bubbleFaraday');
+  let x = parseFloat(posSlider.value);
+  let speed = parseFloat(speedSlider.value);
+  let running = false;
+  let lastTime = null;
+  const center = {x: canvas.width/2, y: canvas.height/2};
+
+  posSlider.addEventListener('input', ()=>{ x = parseFloat(posSlider.value); posVal.textContent = Math.round(x); draw(); });
+  speedSlider.addEventListener('input', ()=>{ speed = parseFloat(speedSlider.value); speedVal.textContent = speed.toFixed(1); });
+  toggleBtn.addEventListener('click', ()=>{
+    running = !running;
+    toggleBtn.textContent = running? '⏸️ Pausar movimento' : '▶️ Iniciar movimento';
+    toggleBtn.style.transform = 'scale(0.98)';
+    setTimeout(() => toggleBtn.style.transform = '', 160);
+    if(running){ lastTime = performance.now(); requestAnimationFrame(step); }
+  });
+  infoBtn.addEventListener('click', ()=> showBubble('bubbleFaraday'));
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const gr = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gr.addColorStop(0,'rgba(26,35,126,0.7)'); gr.addColorStop(1,'rgba(0,105,92,0.7)');
+    ctx.fillStyle=gr; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const R = 90;
+    ctx.beginPath(); ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.arc(center.x, center.y, R, 0, Math.PI*2); ctx.stroke();
+
+    const magnetX = center.x + x;
+    ctx.fillStyle='#f44336'; ctx.fillRect(magnetX-28, center.y-40, 28,80);
+    ctx.fillStyle='#2196f3'; ctx.fillRect(magnetX, center.y-40, 28,80);
+
+    for(let i=0;i<20;i++){
+      const t = i/20;
+      const startY = center.y - 80 + i*8;
+      ctx.beginPath();
+      ctx.moveTo(magnetX-28, startY);
+      const cp1x = magnetX-10; const cp1y = startY - 30 - Math.abs(x)/6;
+      const cp2x = center.x - (t-0.5)*40; const cp2y = center.y + (t-0.5)*20 + Math.abs(x)/8;
+      ctx.bezierCurveTo(cp1x,cp1y, cp2x,cp2y, center.x + Math.cos(t*Math.PI*2)*R*0.9, center.y + Math.sin(t*Math.PI*2)*R*0.9);
+      ctx.strokeStyle = 'rgba(76,175,80,0.4)'; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    const samples = 40;
+    let flux = 0;
+    for(let i=0;i<samples;i++){
+      for(let j=0;j<samples;j++){
+        const rx = -R + (2*R)*(i/(samples-1));
+        const ry = -R + (2*R)*(j/(samples-1));
+        if(rx*rx+ry*ry>R*R) continue;
+        const px = center.x + rx, py = center.y + ry;
+        const d = Math.hypot(px - magnetX, py - center.y);
+        const sign = (px < magnetX) ? 1 : -1;
+        const B = sign * (1200 / (d*d + 900));
+        flux += B * ( (2*R)/(samples-1) * (2*R)/(samples-1) );
+      }
+    }
+
+    const dx = (running? speed*2 * Math.sign(-x) : 0.0001);
+    const x2 = x + dx;
+    let flux2 = 0;
+    for(let i=0;i<20;i++){
+      for(let j=0;j<20;j++){
+        const rx = -R + (2*R)*(i/(19));
+        const ry = -R + (2*R)*(j/(19));
+        if(rx*rx+ry*ry>R*R) continue;
+        const px = center.x + rx, py = center.y + ry;
+        const d = Math.hypot(px - (center.x + x2), py - center.y);
+        const sign = (px < center.x + x2) ? 1 : -1;
+        const B = sign * (1200 / (d*d + 900));
+        flux2 += B * ( (2*R)/(19) * (2*R)/(19) );
+      }
+    }
+    const emf = -(flux2 - flux) * (speed);
+    ctx.fillStyle='white'; ctx.font='13px Arial';
+    ctx.fillText('Flux (aprox., u.a.): '+flux.toFixed(1), 12, 20);
+    ctx.fillText('emf (aprox., sinais rel.): '+emf.toFixed(2), 12, 40);
+    ctx.fillText('Direção da corrente (setas) — Lenz', 12, 60);
+
+    const arrowCount = 18;
+    const magnitude = Math.min(1.6, Math.abs(emf)/80);
+    for(let i=0;i<arrowCount;i++){
+      const ang = (i/arrowCount)*Math.PI*2;
+      const ax = center.x + (R+14)*Math.cos(ang);
+      const ay = center.y + (R+14)*Math.sin(ang);
+      const dir = emf>0?1:-1;
+      const aAng = ang + (dir>0?Math.PI/2:-Math.PI/2);
+      ctx.beginPath();
+      ctx.moveTo(ax,ay);
+      ctx.lineTo(ax + 10* Math.cos(aAng), ay + 10*Math.sin(aAng));
+      ctx.strokeStyle = 'rgba(255,193,7,'+ (0.3 + magnitude) +')'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.fillStyle = 'rgba(255,193,7,'+ (0.5+magnitude) +')';
+      ctx.moveTo(ax + 10*Math.cos(aAng), ay + 10*Math.sin(aAng));
+      ctx.lineTo(ax + 6*Math.cos(aAng-Math.PI/10), ay + 6*Math.sin(aAng-Math.PI/10));
+      ctx.lineTo(ax + 6*Math.cos(aAng+Math.PI/10), ay + 6*Math.sin(aAng+Math.PI/10));
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function step(ts){
+    if(!running) return;
+    if(!lastTime) lastTime = ts;
+    const dt = (ts - lastTime)/1000;
+    lastTime = ts;
+    const dir = (x < 220) ? 1 : -1;
+    x += dir * speed * 6 * dt * (Math.sign(-x) || 1);
+    if(x>220) x=220; if(x<-220) x=-220;
+    posSlider.value = x; posVal.textContent = Math.round(x);
+    draw();
+    requestAnimationFrame(step);
+  }
+
+  posSlider.addEventListener('input', ()=>{ x = parseFloat(posSlider.value); posVal.textContent = Math.round(x); draw(); });
+  speedSlider.addEventListener('input', ()=>{ speed = parseFloat(speedSlider.value); speedVal.textContent = speed; });
+  draw();
+})();
+
+/* ===========================
+   4) AMPÈRE–MAXWELL
+   =========================== */
+(function(){
+  const canvas = document.getElementById('canvasAmpere');
+  const ctx = canvas.getContext('2d');
+  const I_slider = document.getElementById('ampere_I');
+  const freq_slider = document.getElementById('ampere_freq');
+  const disp_check = document.getElementById('ampere_show_disp');
+  const I_val = document.getElementById('ampere_I_val');
+  const freq_val = document.getElementById('ampere_freq_val');
+  const infoBtn = document.getElementById('ampere_info');
+  const resetBtn = document.getElementById('ampere_reset');
+  const bubble = document.getElementById('bubbleAmpere');
+  let I0 = parseFloat(I_slider.value);
+  let freq = parseFloat(freq_slider.value);
+  let t0 = performance.now();
+
+  function updateLabels(){ I_val.textContent = (I0>=0?'+':'')+I0.toFixed(1)+' A'; freq_val.textContent = freq.toFixed(2)+' Hz'; }
+  I_slider.addEventListener('input', ()=>{ I0 = parseFloat(I_slider.value); updateLabels(); });
+  freq_slider.addEventListener('input', ()=>{ freq = parseFloat(freq_slider.value); updateLabels(); });
+  infoBtn.addEventListener('click', ()=> showBubble('bubbleAmpere'));
+  resetBtn.addEventListener('click', ()=>{ I_slider.value=8; freq_slider.value=0.8; I0=8; freq=0.8; updateLabels(); resetBtn.style.transform='scale(.96)'; setTimeout(()=>resetBtn.style.transform='',160); });
+
+  function draw(ts){
+    const now = ts || performance.now();
+    const tau = (now - t0)/1000;
+    const I = I0 * Math.sin(2*Math.PI*freq*tau);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const gr = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gr.addColorStop(0,'rgba(26,35,126,0.7)'); gr.addColorStop(1,'rgba(0,105,92,0.7)');
+    ctx.fillStyle=gr; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const cx = canvas.width/2, cy = canvas.height/2;
+    ctx.beginPath(); ctx.fillStyle='#ff9800'; ctx.arc(cx, cy, 16, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='white'; ctx.font='20px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(I>0? '⊙':'⊗', cx, cy);
+
+    ctx.lineWidth=1.6;
+    const maxR = 180;
+    for(let r=36;r<maxR;r+=22){
+      ctx.beginPath(); ctx.strokeStyle='rgba(76,175,80,'+ (Math.min(1, Math.abs(I)/(6) )) +')';
+      ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+      const circumference = 2*Math.PI*r;
+      const positions = Math.max(6, Math.floor(circumference/48));
+      for(let p=0;p<positions;p++){
+        const ang = (p/positions)*Math.PI*2 + (I>0? (now/5000):( -now/5000 ));
+        const x = cx + r*Math.cos(ang), y = cy + r*Math.sin(ang);
+        const tangent = ang + (I>0? Math.PI/2 : -Math.PI/2);
+        ctx.save(); ctx.translate(x,y); ctx.rotate(tangent);
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-8,-5); ctx.lineTo(-8,5); ctx.closePath();
+        ctx.fillStyle='rgba(76,175,80,0.9)'; ctx.fill(); ctx.restore();
+      }
+    }
+
+    if(disp_check.checked){
+      const plateW = 120, plateH = 12;
+      ctx.fillStyle='rgba(255,255,200,0.9)'; ctx.fillRect(cx-plateW-10, cy-70, plateW, plateH);
+      ctx.fillRect(cx+10, cy-70, plateW, plateH);
+      const dI_dt = 2*Math.PI*freq*I0 * Math.cos(2*Math.PI*freq * ((now-t0)/1000));
+      const Evar = dI_dt*0.02;
+      ctx.strokeStyle='rgba(233,30,99,0.85)'; ctx.setLineDash([4,3]);
+      for(let i=0;i<8;i++){
+        const sx = cx-plateW + (i/7)*plateW*2 + 8;
+        ctx.beginPath(); ctx.moveTo(sx, cy-58); ctx.lineTo(sx, cy-20); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.fillStyle='white'; ctx.font='13px Arial'; ctx.fillText('dΦ_E/dt (qualitativo): '+Evar.toFixed(4), 16, 22);
+    } else {
+      ctx.fillStyle='white'; ctx.font='13px Arial'; ctx.fillText('Deslocamento oculto (marque para visualizar)', 16, 22);
+    }
+
+    ctx.fillStyle='white'; ctx.font='13px Arial'; ctx.fillText('I(t) = I₀ sin(2π f t) → I = '+I.toFixed(2)+' A', 16, 40);
+    requestAnimationFrame(draw);
+  }
+
+  updateLabels();
+  requestAnimationFrame(draw);
+})();
+
+/* ===========================
+  Mostrar bolhas iniciais
+  =========================== */
+setTimeout(()=>{ // show first active bubble
+  const active = document.querySelector('.tab-content.active');
+  if(active){
+    const bubble = active.querySelector('.speech-bubble');
+    if(bubble) showBubble(bubble.id);
+  }
+}, 500);
+
+</script>
+</body>
+</html>
